@@ -2,7 +2,7 @@
 id: "001"
 title: "Build Veral luxury jewellery fullstack store with green gold palette"
 type: "feature"
-status: "in-progress"
+status: "done"
 created_at: "2027-01-01"
 updated_at: "2027-01-01"
 ---
