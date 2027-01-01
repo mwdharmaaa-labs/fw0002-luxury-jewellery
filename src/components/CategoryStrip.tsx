@@ -11,6 +11,21 @@ export function CategoryStrip({
   activeCategory,
   onSelectCategory,
 }: CategoryStripProps) {
+  const displayCards =
+    categories.length >= 4
+      ? [
+          ...categories,
+          {
+            id: -1,
+            slug: 'all',
+            name: 'High Jewellery',
+            tagline: 'One-of-one collars, Muzo reserves, and archive pieces.',
+            imageUrl: '/images/necklace-collar.jpg',
+            productCount: categories.reduce((sum, c) => sum + c.productCount, 0),
+          },
+        ]
+      : categories;
+
   return (
     <section className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
       <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -27,15 +42,18 @@ export function CategoryStrip({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {categories.map((cat) => {
-          const isActive = activeCategory === cat.slug;
+      <div
+        data-testid="category-carousel"
+        className="flex gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {displayCards.map((cat) => {
+          const isActive = activeCategory === cat.slug && cat.id !== -1;
           return (
             <button
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.slug)}
-              className={`luxury-grid-card group overflow-hidden border bg-[#FFFFFF] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] ${
+              className={`luxury-grid-card group shrink-0 overflow-hidden border bg-[#FFFFFF] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] basis-[76%] sm:basis-[44%] lg:basis-[calc((100%-64px)/4.22)] ${
                 isActive ? 'border-[#1B4332] ring-1 ring-[#1B4332]' : 'border-[#DDD3BF]'
               }`}
             >

@@ -121,17 +121,30 @@ async function main() {
   await scrollToY(page, recorder, IS_LONG ? 700 : 660, IS_LONG ? 1150 : 950);
   await smoothPause(recorder, 350);
 
-  // Zoom in onto Rings category card, then pan horizontally across all 4 cards (Rings -> Earrings)
+  // Zoom in onto Rings category card, then pan horizontally across all 5 cards (including peeking High Jewellery)
   const catRings = await tagTargetByText(page, 'section button', 'Architectural solitaires', 'cat-rings');
-  const catEarrings = await tagTargetByText(page, 'section button', 'Matched Colombian', 'cat-earrings');
-  await zoomIn(page, recorder, catRings, IS_LONG ? 1.85 : 1.7, 560, 0.5);
-  await smoothPause(recorder, 420);
+  const catHigh = await tagTargetByText(page, 'section button', 'One-of-one collars', 'cat-high');
+  await zoomIn(page, recorder, catRings, IS_LONG ? 1.82 : 1.65, 520, 0.5);
+  await smoothPause(recorder, 320);
   await recorder.saveStill('web-01b-cat-rings-zoom');
-  await zoomIn(page, recorder, catEarrings, IS_LONG ? 1.85 : 1.7, 1550, 0.5);
-  await smoothPause(recorder, 420);
-  await recorder.saveStill('web-01c-cat-earrings-zoom');
-  await zoomOut(page, recorder, 520);
-  await smoothPause(recorder, 350);
+  await page.evaluate(() => {
+    const scroller = document.querySelector('[data-testid="category-carousel"]');
+    if (!scroller) return;
+    const target = scroller.scrollWidth - scroller.clientWidth;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / 900);
+      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      scroller.scrollLeft = target * e;
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await zoomIn(page, recorder, catHigh, IS_LONG ? 1.82 : 1.65, 1300, 0.5);
+  await smoothPause(recorder, 360);
+  await recorder.saveStill('web-01c-cat-high-zoom');
+  await zoomOut(page, recorder, 480);
+  await smoothPause(recorder, 300);
 
   // 3. Scroll smoothly to Collections (no repetitive category-button clicks)
   await scrollToSection(page, recorder, 'collections', 60, 1050);

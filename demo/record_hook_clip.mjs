@@ -14,8 +14,27 @@ const VIEW_W = Number(process.env.VIEW_W || 1920);
 const VIEW_H = Number(process.env.VIEW_H || 1080);
 const VIDEO_FPS = Number(process.env.VIDEO_FPS || 30);
 
+const MONTAGE_FILES = [
+  { file: 'ring-solitaire.jpg', label: '2.45 ct', price: '$14,800' },
+  { file: 'necklace-pendant.jpg', label: '1.80 ct', price: '$9,850' },
+  { file: 'bracelet-cuff.jpg', label: '2.10 ct', price: '$12,400' },
+  { file: 'earrings-drop.jpg', label: '3.20 ct', price: '$13,600' },
+  { file: 'necklace-collar.jpg', label: '6.40 ct', price: '$28,500' },
+  { file: 'ring-signet.jpg', label: '1.15 ct', price: '$6,900' },
+  { file: 'bracelet-tennis.jpg', label: '4.95 ct', price: '$17,900' },
+  { file: 'ring-solitaire.jpg', label: '2.45 ct', price: '$14,800' },
+];
+
 async function main() {
-  const ringDataUrl = `data:image/jpeg;base64,${(await readFile(path.join(ROOT, 'public/images/ring-solitaire.jpg'))).toString('base64')}`;
+  const slides = [];
+  for (const item of MONTAGE_FILES) {
+    const raw = await readFile(path.join(ROOT, 'public/images', item.file));
+    slides.push({
+      src: `data:image/jpeg;base64,${raw.toString('base64')}`,
+      label: item.label,
+      price: item.price,
+    });
+  }
   const webHeroDataUrl = `data:image/png;base64,${(await readFile(path.join(OUT_DIR, '.web-hero.png'))).toString('base64')}`;
 
   const browser = await chromium.launch({
@@ -41,8 +60,9 @@ async function main() {
 
   await page.goto(`file://${path.join(ROOT, 'demo/hook_stage.html')}`, { waitUntil: 'load' });
   await page.evaluate(
-    ({ ringSrc, heroSrc }) => {
-      document.getElementById('ring-img').src = ringSrc;
+    ({ montage, heroSrc }) => {
+      const ringImg = document.getElementById('ring-img');
+      ringImg.src = montage[0].src;
       document.getElementById('web-reveal-bg').src = heroSrc;
 
       const btnMid = document.getElementById('btn-mid');
@@ -53,7 +73,6 @@ async function main() {
       const orbitOuter = document.getElementById('orbit-outer');
       const orbitInner = document.getElementById('orbit-inner');
       const ringFrame = document.getElementById('ring-frame');
-      const ringImg = document.getElementById('ring-img');
       const sheen = document.getElementById('sheen');
       const stage = document.getElementById('hook-stage');
       const webBg = document.getElementById('web-reveal-bg');
@@ -70,27 +89,42 @@ async function main() {
       const easeOut = (t) => 1 - Math.pow(1 - t, 3);
       const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+      // Rapid 0.13s showcase flash across 7 jewellery pieces before locking back on the solitaire ring
+      const SWAP_MS = 135;
+      let lastSlideIdx = 0;
       let clicked = false;
 
       const tick = (now) => {
         const elapsed = now - t0;
         const sec = elapsed / 1000;
 
-        // Continuous ring spin + orbital motion from exact frame 0
-        orbitOuter.style.transform = `rotate(${(sec * 68).toFixed(2)}deg)`;
-        orbitInner.style.transform = `rotate(${(-sec * 42).toFixed(2)}deg)`;
-        const tiltY = Math.sin(sec * 2.4) * 14;
-        const tiltX = Math.cos(sec * 1.9) * 6;
-        const baseScale = elapsed < 1020 ? 1.0 + sec * 0.05 : 1.08 + Math.min(0.06, (sec - 1.02) * 0.09);
-        ringFrame.style.transform = `rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) scale(${baseScale.toFixed(4)})`;
-        ringImg.style.transform = `rotate(${(Math.sin(sec * 1.4) * 5).toFixed(2)}deg) scale(1.06)`;
+        const slideIdx = Math.min(montage.length - 1, Math.floor(elapsed / SWAP_MS));
+        if (slideIdx !== lastSlideIdx && !clicked) {
+          lastSlideIdx = slideIdx;
+          const active = montage[slideIdx];
+          ringImg.src = active.src;
+          caratLabel.textContent = active.label;
+          priceVal.textContent = active.price;
+          // Crisp gold flash sweep on each swap
+          sheen.style.transform = `translateX(${slideIdx % 2 === 0 ? '-10%' : '20%'})`;
+        }
 
-        // Cursor flies toward 4.21 ct button between 0.35s and 0.95s
-        if (elapsed < 350) {
+        // Continuous orbital motion from frame 0
+        orbitOuter.style.transform = `rotate(${(sec * 78).toFixed(2)}deg)`;
+        orbitInner.style.transform = `rotate(${(-sec * 48).toFixed(2)}deg)`;
+        const tiltY = Math.sin(sec * 2.6) * 14;
+        const tiltX = Math.cos(sec * 2.1) * 6;
+        const swapPop = !clicked && elapsed < montage.length * SWAP_MS ? 1.04 : 1.0;
+        const baseScale = elapsed < 1300 ? swapPop + sec * 0.03 : 1.09 + Math.min(0.06, (sec - 1.3) * 0.09);
+        ringFrame.style.transform = `rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) scale(${baseScale.toFixed(4)})`;
+        ringImg.style.transform = `rotate(${(Math.sin(sec * 1.6) * 4).toFixed(2)}deg) scale(1.06)`;
+
+        // Cursor flies toward 4.21 ct after the rapid montage completes (~1.05s -> 1.35s)
+        if (elapsed < 720) {
           cursor.style.left = `${startX}px`;
           cursor.style.top = `${startY}px`;
-        } else if (elapsed < 950) {
-          const p = easeOut((elapsed - 350) / 600);
+        } else if (elapsed < 1280) {
+          const p = easeOut((elapsed - 720) / 560);
           cursor.style.left = `${(startX + (targetX - startX) * p).toFixed(1)}px`;
           cursor.style.top = `${(startY + (targetY - startY) * p).toFixed(1)}px`;
         } else {
@@ -98,9 +132,10 @@ async function main() {
           cursor.style.top = `${targetY}px`;
         }
 
-        // Click at 1.0s: switch carat to 4.21 ct and animate price jump $14,800 -> $33,300
-        if (elapsed >= 980 && !clicked) {
+        // Click 4.21 ct at 1.32s -> price jumps $14,800 -> $33,300
+        if (elapsed >= 1320 && !clicked) {
           clicked = true;
+          ringImg.src = montage[0].src;
           btnMid.classList.remove('active');
           btnHigh.classList.add('active');
           caratLabel.textContent = '4.21 ct';
@@ -109,26 +144,24 @@ async function main() {
         }
 
         if (clicked) {
-          const cp = Math.min(1, (elapsed - 980) / 480);
+          const cp = Math.min(1, (elapsed - 1320) / 420);
           const price = Math.round(14800 + (33300 - 14800) * easeOut(cp));
           priceVal.textContent = `$${price.toLocaleString('en-US')}`;
           const pop = cp < 0.35 ? 1 + 0.08 * (cp / 0.35) : 1 + 0.08 * (1 - (cp - 0.35) / 0.65);
           pricePill.style.transform = `scale(${pop.toFixed(4)})`;
           pricePill.style.borderColor = cp < 0.7 ? '#ead098' : 'rgba(223, 194, 133, 0.65)';
 
-          // Ripple expand & fade
-          const rp = Math.min(1, (elapsed - 980) / 420);
+          const rp = Math.min(1, (elapsed - 1320) / 380);
           ripple.style.opacity = `${(1 - rp).toFixed(3)}`;
           ripple.style.transform = `translate(-50%, -50%) scale(${(0.6 + rp * 5.2).toFixed(2)})`;
 
-          // Specular gold sweep across ring
-          const sp = Math.min(1, (elapsed - 980) / 560);
+          const sp = Math.min(1, (elapsed - 1320) / 500);
           sheen.style.transform = `translateX(${(-60 + sp * 180).toFixed(1)}%)`;
         }
 
-        // Pull back stage from 2.0s to 2.85s to reveal live web homepage underneath
-        if (elapsed >= 1980) {
-          const rp = Math.min(1, (elapsed - 1980) / 860);
+        // Pull back stage into exact live homepage from 2.05s -> 2.85s
+        if (elapsed >= 2050) {
+          const rp = Math.min(1, (elapsed - 2050) / 800);
           const e = easeInOut(rp);
           const stageScale = 1 - e * 0.24;
           stage.style.transform = `scale(${stageScale.toFixed(4)})`;
@@ -142,20 +175,16 @@ async function main() {
       };
       window.requestAnimationFrame(tick);
     },
-    { ringSrc: ringDataUrl, heroSrc: webHeroDataUrl },
+    { montage: slides, heroSrc: webHeroDataUrl },
   );
 
-  // Frame 0 still (action-first!)
-  await recorder.advance(80);
+  await recorder.advance(60);
   await recorder.saveStill('hook-00-frame0');
-  // Click & price jump still
-  await recorder.advance(1200);
+  await recorder.advance(280);
+  await recorder.saveStill('hook-00b-montage-swap');
+  await recorder.advance(1250);
   await recorder.saveStill('hook-01-carat-click');
-  // Mid pull-back reveal still
-  await recorder.advance(1050);
-  await recorder.saveStill('hook-02-pullback');
-  // Finish reveal cleanly on exact homepage
-  await recorder.advance(600);
+  await recorder.advance(1310);
 
   await browser.close();
   const s = recorder.stats();
