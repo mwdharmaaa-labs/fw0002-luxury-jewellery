@@ -1,5 +1,13 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import {
+  clickWithRipple,
+  smoothPause,
+  waitFrames,
+  zoomIn,
+  zoomOut,
+} from './actor.mjs';
+import { CAMERA_INIT_SCRIPT } from './camera_runtime.mjs';
 import { createFrameRecorder, VIRTUAL_CLOCK_INIT_SCRIPT } from './virtual_clock.mjs';
 
 const require = createRequire('/work/package.json');
@@ -15,105 +23,50 @@ const VIEW_W = Number(process.env.VIEW_W || (IS_LONG ? 1920 : 1080));
 const VIEW_H = Number(process.env.VIEW_H || (IS_LONG ? 1080 : 1440));
 const VIDEO_FPS = Number(process.env.VIDEO_FPS || 30);
 
-async function installCursorOverlay(page) {
-  await page.evaluate(() => {
-    if (document.getElementById('__demo_cursor')) return;
-    const style = document.createElement('style');
-    style.textContent = `
-      #__demo_cursor {
-        position: fixed; left: 50%; top: 50%; width: 24px; height: 24px;
-        z-index: 99999; pointer-events: none; transform: translate(-3px, -3px);
-        filter: drop-shadow(0 3px 8px rgba(0,0,0,0.6));
-      }
-      #__demo_ripple {
-        position: fixed; width: 14px; height: 14px; border-radius: 9999px;
-        border: 2.5px solid #dfc285; z-index: 99998; pointer-events: none;
-        transform: translate(-50%, -50%) scale(0.4); opacity: 0;
-      }
-      #__demo_wm {
-        position: fixed; left: 24px; bottom: 20px; z-index: 99997;
-        padding: 5px 12px; border-radius: 9999px;
-        border: 1px solid rgba(223,194,133,0.28); background: rgba(6,22,16,0.78);
-        color: rgba(248,243,232,0.92); font-family: ui-monospace, monospace;
-        font-size: 12.5px; font-weight: 500; letter-spacing: 0.05em; pointer-events: none;
-      }
-    `;
-    document.head.appendChild(style);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.id = '__demo_cursor';
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.innerHTML = '<path d="M4 3l14 10-6.2 1.1L9.5 21 4 3z" fill="#f8f3e8" stroke="#061610" stroke-width="1.6" stroke-linejoin="round" />';
-    const ripple = document.createElement('div');
-    ripple.id = '__demo_ripple';
-    const wm = document.createElement('div');
-    wm.id = '__demo_wm';
-    wm.textContent = 'mwdharmaaa';
-    document.body.append(svg, ripple, wm);
-    window.__cursorPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  });
-}
-
-async function moveAndClick(page, recorder, selector, click = true, moveMs = 460) {
-  const loc = page.locator(selector).first();
-  await loc.scrollIntoViewIfNeeded();
-  await recorder.advance(160);
-  const box = await loc.boundingBox();
-  if (!box) return;
-  const tx = box.x + box.width / 2;
-  const ty = box.y + box.height / 2;
-
-  const start = await page.evaluate(() => window.__cursorPos || { x: 400, y: 400 });
-  const steps = Math.max(1, Math.round(moveMs / recorder.frameMs));
-  for (let i = 1; i <= steps; i += 1) {
-    const p = 1 - Math.pow(1 - i / steps, 3);
-    const x = start.x + (tx - start.x) * p;
-    const y = start.y + (ty - start.y) * p;
-    await page.evaluate(
-      ({ x, y }) => {
-        const cur = document.getElementById('__demo_cursor');
-        if (cur) { cur.style.left = `${x}px`; cur.style.top = `${y}px`; }
-        window.__cursorPos = { x, y };
-      },
-      { x, y },
-    );
-    await recorder.advance(recorder.frameMs);
-  }
-
-  if (click) {
-    await page.evaluate(({ x, y }) => {
-      const r = document.getElementById('__demo_ripple');
-      if (!r) return;
-      r.style.left = `${x}px`;
-      r.style.top = `${y}px`;
-      r.style.opacity = '1';
-      r.style.transform = 'translate(-50%, -50%) scale(0.5)';
-      const t0 = performance.now();
-      const anim = (now) => {
-        const p = Math.min(1, (now - t0) / 380);
-        r.style.opacity = String((1 - p).toFixed(2));
-        r.style.transform = `translate(-50%, -50%) scale(${(0.5 + p * 4.2).toFixed(2)})`;
-        if (p < 1) requestAnimationFrame(anim);
-      };
-      requestAnimationFrame(anim);
-    }, { x: tx, y: ty });
-    await loc.click();
-    await recorder.advance(420);
-  }
-}
-
-async function smoothScrollTo(page, recorder, targetY, durationMs = 1100) {
-  const startY = await page.evaluate(() => window.scrollY);
-  const clamped = await page.evaluate(
-    (y) => Math.max(0, Math.min(y, document.documentElement.scrollHeight - window.innerHeight)),
-    targetY,
+async function scrollToY(page, recorder, y, durationMs = 1100) {
+  await page.evaluate(
+    ({ dest, dur }) => window.__lensCam.smoothScrollTo(dest, dur, 'sine'),
+    { dest: y, dur: durationMs },
   );
-  const steps = Math.max(1, Math.round(durationMs / recorder.frameMs));
-  for (let i = 1; i <= steps; i += 1) {
-    const t = i / steps;
-    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const y = startY + (clamped - startY) * e;
-    await page.evaluate((scrollY) => window.scrollTo({ top: scrollY, behavior: 'instant' }), y);
-    await recorder.advance(recorder.frameMs);
+  await recorder.advance(durationMs + 80);
+}
+
+async function scrollToSection(page, recorder, id, offset = 60, durationMs = 1100) {
+  const y = await page.evaluate(
+    ({ secId, off }) => {
+      const el = document.getElementById(secId);
+      if (!el) return 0;
+      const top = el.getBoundingClientRect().top + window.scrollY - off;
+      return Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+    },
+    { secId: id, off: offset },
+  );
+  await scrollToY(page, recorder, y, durationMs);
+}
+
+async function tagTargetByText(page, selector, text, tag) {
+  const ok = await page.evaluate(
+    ({ sel, txt, t }) => {
+      const nodes = Array.from(document.querySelectorAll(sel));
+      const match = nodes.find((n) => (n.textContent || '').trim().toLowerCase().includes(txt.toLowerCase()));
+      if (!match) return false;
+      match.setAttribute('data-cam', t);
+      return true;
+    },
+    { sel: selector, txt: text, t: tag },
+  );
+  if (!ok) {
+    throw new Error(`Could not find ${selector} containing "${text}"`);
+  }
+  return `[data-cam="${tag}"]`;
+}
+
+async function typeInto(page, recorder, selector, text, charMs = 36) {
+  const loc = page.locator(selector).first();
+  await loc.focus();
+  for (let i = 1; i <= text.length; i += 1) {
+    await loc.fill(text.slice(0, i));
+    await recorder.advance(charMs);
   }
 }
 
@@ -128,6 +81,7 @@ async function main() {
   });
   const page = await context.newPage();
   await page.addInitScript(VIRTUAL_CLOCK_INIT_SCRIPT);
+  await page.addInitScript(CAMERA_INIT_SCRIPT);
 
   const client = await context.newCDPSession(page);
   const recorder = await createFrameRecorder({
@@ -143,70 +97,136 @@ async function main() {
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.waitForSelector('article');
 
-  // Save clean hero frame for the hook's pull-back transition!
+  // Capture clean unscaled hero frame for hook pull-back transition
   await page.screenshot({ path: path.join(OUT_DIR, '.web-hero.png'), type: 'png' });
 
-  await installCursorOverlay(page);
-  await recorder.advance(950);
+  await page.evaluate(() => {
+    window.__lensCam.init();
+    window.__lensCam.setRestPose(
+      { rigScale: 1, rx: 0, ry: 0, rz: 0, rigX: 0, rigY: 0, screenScale: 1, tx: 0, ty: 0 },
+      true,
+    );
+  });
+  await waitFrames(page, 4);
+
+  // 1. Hero reveal hold
+  await smoothPause(recorder, 1200);
   await recorder.saveStill('web-01-hero');
 
-  // Scroll briskly to collections
-  const collectionsY = await page.evaluate(() => {
-    const el = document.getElementById('collections');
-    return el ? el.getBoundingClientRect().top + window.scrollY - 60 : 900;
-  });
-  await smoothScrollTo(page, recorder, collectionsY, IS_LONG ? 1400 : 1000);
-  await recorder.advance(450);
+  // 2. Scroll to Category Strip
+  await scrollToY(page, recorder, IS_LONG ? 700 : 660, 1200);
+  await smoothPause(recorder, 900);
+
+  // 3. Scroll to Collections
+  await scrollToSection(page, recorder, 'collections', 60, 1050);
+  await smoothPause(recorder, 600);
   await recorder.saveStill('web-02-collection');
 
-  // Filter by Rings
-  await moveAndClick(page, recorder, 'section#collections button:has-text("Rings")', true, 440);
-  await recorder.advance(550);
+  // Filter: Rings (zoom in -> click -> zoom out)
+  const ringsBtn = await tagTargetByText(page, 'section#collections button', 'Rings', 'btn-rings');
+  await zoomIn(page, recorder, ringsBtn, IS_LONG ? 1.7 : 1.55, 520, 0.35);
+  await clickWithRipple(page, recorder, ringsBtn);
+  await smoothPause(recorder, 380);
+  await zoomOut(page, recorder, 480);
+  await smoothPause(recorder, 900);
 
-  // Open Veridian Step-Cut Solitaire modal
-  await moveAndClick(page, recorder, 'article button:has-text("Details")', true, 420);
+  // Filter: Necklaces (zoom in -> click -> zoom out)
+  const neckBtn = await tagTargetByText(page, 'section#collections button', 'Necklaces', 'btn-necklaces');
+  await zoomIn(page, recorder, neckBtn, IS_LONG ? 1.7 : 1.55, 500, 0.35);
+  await clickWithRipple(page, recorder, neckBtn);
+  await smoothPause(recorder, 380);
+  await zoomOut(page, recorder, 480);
+  await smoothPause(recorder, 850);
+
+  // Filter: All Pieces (zoom in -> click -> zoom out)
+  const allBtn = await tagTargetByText(page, 'section#collections button', 'All Pieces', 'btn-all');
+  await zoomIn(page, recorder, allBtn, IS_LONG ? 1.7 : 1.55, 480, 0.35);
+  await clickWithRipple(page, recorder, allBtn);
+  await smoothPause(recorder, 350);
+  await zoomOut(page, recorder, 460);
+  await smoothPause(recorder, 600);
+
+  // Sort dropdown: Price High to Low (zoom in -> select -> zoom out)
+  await zoomIn(page, recorder, 'select[aria-label="Sort collection"]', IS_LONG ? 1.66 : 1.52, 480, 0.38);
+  await page.locator('select[aria-label="Sort collection"]').selectOption('price_desc');
+  await smoothPause(recorder, 550);
+  await zoomOut(page, recorder, 460);
+  await smoothPause(recorder, 900);
+
+  // Reset sort to Featured
+  await page.locator('select[aria-label="Sort collection"]').selectOption('featured');
+  await smoothPause(recorder, 450);
+
+  // 4. Open Veridian Step-Cut Solitaire Detail Modal (zoom in -> click -> zoom out)
+  const detailsBtn = await tagTargetByText(page, 'article button', 'Details', 'btn-details');
+  await zoomIn(page, recorder, detailsBtn, IS_LONG ? 1.64 : 1.48, 520, 0.52);
+  await clickWithRipple(page, recorder, detailsBtn);
   await page.waitForSelector('[data-testid="carat-tier-2"]');
-  await recorder.advance(600);
+  await zoomOut(page, recorder, 480);
+  await smoothPause(recorder, 900);
   await recorder.saveStill('web-03-modal-open');
 
-  // Click 4.21 ct tier -> price jumps live $14,800 -> $33,300
-  await moveAndClick(page, recorder, '[data-testid="carat-tier-2"]', true, 460);
-  await recorder.advance(900);
+  // 5. Zoom in to Carat Weight selector -> click 4.21 ct (price jumps $14,800 -> $33,300)
+  await zoomIn(page, recorder, '[data-testid="carat-tier-2"]', IS_LONG ? 1.72 : 1.58, 540, 0.52);
+  await clickWithRipple(page, recorder, '[data-testid="carat-tier-2"]');
+  await smoothPause(recorder, 950);
   await recorder.saveStill('web-04-carat-selected');
 
-  // Add to bag -> Cart Drawer opens with $33,300
-  await moveAndClick(page, recorder, 'div[role="dialog"] button:has-text("Add to Bag")', true, 460);
-  await page.waitForSelector('aside h2:has-text("Your Bag")');
-  await recorder.advance(1100);
-  await recorder.saveStill('web-05-cart-drawer');
+  // Zoom to Add to Bag -> click -> Cart Drawer opens
+  const addBtn = await tagTargetByText(page, 'div[role="dialog"] button', 'Add to Bag', 'btn-add-bag');
+  await zoomIn(page, recorder, addBtn, IS_LONG ? 1.58 : 1.46, 480, 0.65);
+  await clickWithRipple(page, recorder, addBtn);
+  await page.waitForSelector('aside li');
+  await smoothPause(recorder, 500);
 
-  // Close cart drawer
-  await moveAndClick(page, recorder, 'button[aria-label="Close shopping bag"]', true, 360);
-  await recorder.advance(350);
+  // 6. Cart Drawer exact choreography:
+  //    (a) Zoom into top (Your Bag header + item card showing 4.21 ct / $33,300)
+  await zoomIn(page, recorder, 'aside li', IS_LONG ? 1.6 : 1.48, 620, 0.28);
+  await smoothPause(recorder, 1300);
+  await recorder.saveStill('web-05a-cart-top');
 
-  // Scroll to Atelier section
-  const atelierY = await page.evaluate(() => {
-    const el = document.getElementById('atelier');
-    return el ? el.getBoundingClientRect().top + window.scrollY - 60 : 1800;
-  });
-  await smoothScrollTo(page, recorder, atelierY, IS_LONG ? 1200 : 880);
-  await recorder.advance(850);
+  //    (b) WHILE STILL ZOOMED IN, pan/scroll straight down to Subtotal / Total / Proceed to Checkout
+  const checkoutBtn = await tagTargetByText(page, 'aside button', 'Proceed to Checkout', 'btn-checkout');
+  await zoomIn(page, recorder, checkoutBtn, IS_LONG ? 1.6 : 1.48, 1250, 0.78);
+  await smoothPause(recorder, 1200);
+  await recorder.saveStill('web-05b-cart-bottom');
+
+  //    (c) Click Proceed to Checkout -> zoom out to Checkout modal
+  await clickWithRipple(page, recorder, checkoutBtn);
+  await page.waitForSelector('div[role="dialog"] h2');
+  await zoomOut(page, recorder, 540);
+  await smoothPause(recorder, 950);
+  await recorder.saveStill('web-05c-checkout-modal');
+
+  // Close Checkout modal cleanly
+  await zoomIn(page, recorder, 'button[aria-label="Close checkout"]', IS_LONG ? 1.5 : 1.42, 440, 0.25);
+  await clickWithRipple(page, recorder, 'button[aria-label="Close checkout"]');
+  await zoomOut(page, recorder, 460);
+  await smoothPause(recorder, 400);
+
+  // 7. Scroll to Atelier section
+  await scrollToSection(page, recorder, 'atelier', 60, 1200);
+  await smoothPause(recorder, 1500);
   await recorder.saveStill('web-06-atelier');
 
-  // Scroll to Private Salon & Footer
-  const footerY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-  await smoothScrollTo(page, recorder, footerY, IS_LONG ? 1300 : 950);
-  await recorder.advance(900);
-  await recorder.saveStill('web-07-footer');
+  // 8. Scroll to Private Salon appointment form -> fill -> submit live SQLite booking
+  await scrollToSection(page, recorder, 'appointments', 60, 1200);
+  await smoothPause(recorder, 650);
+  await zoomIn(page, recorder, 'section#appointments form', IS_LONG ? 1.38 : 1.28, 520, 0.5);
+  await typeInto(page, recorder, 'section#appointments input[placeholder="Marcus Chen"]', 'Elena Hartono', 34);
+  await typeInto(page, recorder, 'section#appointments input[type="email"]', 'elena@veral.ch', 30);
+  await clickWithRipple(page, recorder, 'section#appointments button[type="submit"]');
+  await page.waitForSelector('section#appointments h3');
+  await smoothPause(recorder, 700);
+  await zoomOut(page, recorder, 500);
+  await smoothPause(recorder, 1100);
+  await recorder.saveStill('web-07-appointment-ok');
 
-  if (IS_LONG) {
-    // Scroll back up to show All Pieces & Hero cleanly
-    await smoothScrollTo(page, recorder, collectionsY, 1000);
-    await moveAndClick(page, recorder, 'section#collections button:has-text("All Pieces")', true, 400);
-    await recorder.advance(900);
-    await smoothScrollTo(page, recorder, 0, 900);
-    await recorder.advance(600);
-  }
+  // 9. Scroll to Footer
+  const bottomY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  await scrollToY(page, recorder, bottomY, 1100);
+  await smoothPause(recorder, 1300);
+  await recorder.saveStill('web-08-footer');
 
   await browser.close();
   const s = recorder.stats();
