@@ -109,13 +109,17 @@ async function main() {
   });
   await waitFrames(page, 4);
 
-  // 1. Immediate full-page scroll right after hook pull-back (zero pause on hero)
+  // 1. Immediate full-page scroll right after hook pull-back (ease-out starts moving on frame 1!)
   await recorder.saveStill('web-01-hero');
 
   // 2. Full top-to-bottom scroll all the way to the footer, then back up to Category Strip
   const maxScrollY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-  await scrollToY(page, recorder, maxScrollY, IS_LONG ? 1650 : 1400);
-  await smoothPause(recorder, 450);
+  await page.evaluate(
+    ({ dest, dur }) => window.__lensCam.smoothScrollTo(dest, dur, 'out'),
+    { dest: maxScrollY, dur: IS_LONG ? 1300 : 1150 },
+  );
+  await recorder.advance(IS_LONG ? 1340 : 1190);
+  await smoothPause(recorder, 320);
 
   // Scroll back up to Category Strip ("Curated by silhouette")
   await scrollToY(page, recorder, IS_LONG ? 700 : 660, IS_LONG ? 1150 : 950);

@@ -184,7 +184,7 @@ async function main() {
   await recorder.saveStill('hook-00b-montage-swap');
   await recorder.advance(1250);
   await recorder.saveStill('hook-01-carat-click');
-  await recorder.advance(1310);
+  await recorder.advance(1160);
 
   await browser.close();
   const s = recorder.stats();
