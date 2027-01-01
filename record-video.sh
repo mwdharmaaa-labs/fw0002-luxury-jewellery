@@ -118,7 +118,27 @@ render_profile() {
     --entrypoint node simple-web-e2e:1.65.0 demo/record_source_clip.mjs
   encode_clip "${out_dir}" ".frames-source" "02-source-review.webm" "${w}" "${h}" "${crf}"
 
-  # 4. QR closing card
+  # 4. Crisp 0.68s gold-rimmed circular reveal transition (web -> source code)
+  echo "[*] Generating circular reveal transition (01b-circular-reveal.webm)..."
+  docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    --cpus="${CONTAINER_CPUS}" --memory="${CONTAINER_MEM_MB}m" --memory-swap="${CONTAINER_MEM_MB}m" \
+    -v "${out_dir}":/out -w /out \
+    --entrypoint sh jrottenberg/ffmpeg:latest -c "
+      ffmpeg -y -sseof -0.1 -i 01-web-review.webm -frames:v 1 .g-end.png && \
+      ffmpeg -y -i 02-source-review.webm -frames:v 1 .g-start.png
+    "
+  docker run --rm \
+    --shm-size=1g \
+    -u "$(id -u):$(id -g)" \
+    --cpus="${CONTAINER_CPUS}" --memory="${CONTAINER_MEM_MB}m" --memory-swap="${CONTAINER_MEM_MB}m" \
+    -e OUT_DIR=/out -e VIEW_W="${w}" -e VIEW_H="${h}" -e VIDEO_FPS="${VIDEO_FPS}" -e HOME=/tmp \
+    -v "${PROJECT_DIR}":/project -v "${out_dir}":/out -w /project \
+    --entrypoint node simple-web-e2e:1.65.0 demo/record_circular_reveal.mjs
+  encode_clip "${out_dir}" ".frames-reveal" "01b-circular-reveal.webm" "${w}" "${h}" "${crf}"
+  rm -f "${out_dir}/.g-end.png" "${out_dir}/.g-start.png"
+
+  # 5. QR closing card
   docker run --rm \
     --shm-size=1g \
     -u "$(id -u):$(id -g)" \
@@ -128,7 +148,7 @@ render_profile() {
     --entrypoint node simple-web-e2e:1.65.0 demo/record_outro_qr.mjs
   encode_clip "${out_dir}" ".frames-outro" "03-outro-qr.webm" "${w}" "${h}" "${crf}"
 
-  printf "file '00-hook.webm'\nfile '01-web-review.webm'\nfile '02-source-review.webm'\nfile '03-outro-qr.webm'\n" > "${out_dir}/.concat-list.txt"
+  printf "file '00-hook.webm'\nfile '01-web-review.webm'\nfile '01b-circular-reveal.webm'\nfile '02-source-review.webm'\nfile '03-outro-qr.webm'\n" > "${out_dir}/.concat-list.txt"
   docker run --rm \
     -u "$(id -u):$(id -g)" \
     --cpus="${CONTAINER_CPUS}" \
@@ -139,7 +159,7 @@ render_profile() {
     jrottenberg/ffmpeg:latest \
     -y -f concat -safe 0 -i .concat-list.txt \
     -c copy "/out/${PROJECT_NAME}.webm"
-  rm -f "${out_dir}/.concat-list.txt" "${out_dir}/00-hook.webm" "${out_dir}/01-web-review.webm" "${out_dir}/02-source-review.webm" "${out_dir}/03-outro-qr.webm"
+  rm -f "${out_dir}/.concat-list.txt" "${out_dir}/00-hook.webm" "${out_dir}/01-web-review.webm" "${out_dir}/01b-circular-reveal.webm" "${out_dir}/02-source-review.webm" "${out_dir}/03-outro-qr.webm"
 
   write_index_html "${out_dir}" "${label}"
 
