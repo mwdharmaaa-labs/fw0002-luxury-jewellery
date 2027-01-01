@@ -110,12 +110,29 @@ async function main() {
   await waitFrames(page, 4);
 
   // 1. Hero reveal hold
-  await smoothPause(recorder, 1200);
+  await smoothPause(recorder, 950);
   await recorder.saveStill('web-01-hero');
 
-  // 2. Scroll to Category Strip
-  await scrollToY(page, recorder, IS_LONG ? 700 : 660, 1200);
-  await smoothPause(recorder, 900);
+  // 2. Full top-to-bottom scroll all the way to the footer, then back up to Category Strip
+  const maxScrollY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  await scrollToY(page, recorder, maxScrollY, IS_LONG ? 1650 : 1400);
+  await smoothPause(recorder, 450);
+
+  // Scroll back up to Category Strip ("Curated by silhouette")
+  await scrollToY(page, recorder, IS_LONG ? 700 : 660, IS_LONG ? 1150 : 950);
+  await smoothPause(recorder, 350);
+
+  // Zoom in onto Rings category card, then pan horizontally across all 4 cards (Rings -> Earrings)
+  const catRings = await tagTargetByText(page, 'section button', 'Architectural solitaires', 'cat-rings');
+  const catEarrings = await tagTargetByText(page, 'section button', 'Matched Colombian', 'cat-earrings');
+  await zoomIn(page, recorder, catRings, IS_LONG ? 1.85 : 1.7, 560, 0.5);
+  await smoothPause(recorder, 420);
+  await recorder.saveStill('web-01b-cat-rings-zoom');
+  await zoomIn(page, recorder, catEarrings, IS_LONG ? 1.85 : 1.7, 1550, 0.5);
+  await smoothPause(recorder, 420);
+  await recorder.saveStill('web-01c-cat-earrings-zoom');
+  await zoomOut(page, recorder, 520);
+  await smoothPause(recorder, 350);
 
   // 3. Scroll to Collections
   await scrollToSection(page, recorder, 'collections', 60, 1050);
