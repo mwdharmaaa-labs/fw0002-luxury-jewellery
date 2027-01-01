@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDownIcon, CloseIcon, ShieldIcon } from '@/components/Icons';
+import { getCaratOptions } from '@/core/carat';
 import { formatCurrency } from '@/core/format';
 import type { Product } from '@/core/types';
 
@@ -9,7 +10,7 @@ interface ProductDetailModalProps {
   loading: boolean;
   onClose: () => void;
   onSelectRelated: (slug: string) => void;
-  onAddToCart: (product: Product, ringSize: string) => void;
+  onAddToCart: (product: Product, variant: string) => void;
   isAdding: boolean;
 }
 
@@ -25,10 +26,16 @@ export function ProductDetailModal({
   isAdding,
 }: ProductDetailModalProps) {
   const [size, setSize] = useState('Standard');
+  const [caratIndex, setCaratIndex] = useState(1);
+
+  const caratOptions = useMemo(() => (product ? getCaratOptions(product) : []), [product]);
+  const activeCarat = caratOptions[caratIndex] ?? caratOptions[0];
+  const displayPriceCents = activeCarat ? activeCarat.priceCents : product?.priceCents ?? 0;
 
   useEffect(() => {
     if (!product) return;
     setSize(product.categorySlug === 'rings' ? '52 (US 6)' : 'Standard');
+    setCaratIndex(product.categorySlug === 'rings' ? 1 : 0);
   }, [product]);
 
   if (!product && !loading) return null;
@@ -76,13 +83,54 @@ export function ProductDetailModal({
                 <h2 className="mt-2 font-serif text-4xl leading-tight text-[#0D281E]">
                   {product.name}
                 </h2>
-                <p className="mt-3 font-serif text-3xl text-[#1B4332]">
-                  {formatCurrency(product.priceCents)}
+                <p
+                  data-testid="detail-price"
+                  className="mt-3 font-serif text-3xl text-[#1B4332] transition-all duration-200"
+                >
+                  {formatCurrency(displayPriceCents)}
                 </p>
 
-                <p className="mt-5 text-sm leading-7 text-[#3E4A43]">{product.description}</p>
+                <p className="mt-4 text-sm leading-7 text-[#3E4A43]">{product.description}</p>
 
-                <dl className="mt-6 space-y-2.5 border-y border-[#DDD3BF] py-5 text-xs">
+                {caratOptions.length > 1 && (
+                  <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#5A655E]">
+                        Carat Weight
+                      </span>
+                      <span className="text-[11px] text-[#8C6D32]">{activeCarat?.note}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {caratOptions.map((option, idx) => {
+                        const selected = idx === caratIndex;
+                        return (
+                          <button
+                            key={option.label}
+                            type="button"
+                            data-testid={`carat-tier-${idx}`}
+                            onClick={() => setCaratIndex(idx)}
+                            className={`border px-2.5 py-2 text-center transition-colors ${
+                              selected
+                                ? 'border-[#0D281E] bg-[#0D281E] text-[#DFC285]'
+                                : 'border-[#C9BEA8] bg-[#FFFFFF] text-[#0D281E] hover:border-[#1B4332]'
+                            }`}
+                          >
+                            <span className="block text-xs font-semibold">{option.label}</span>
+                            <span
+                              className={`block text-[10px] ${
+                                selected ? 'text-[#C8D4CC]' : 'text-[#6B756F]'
+                              }`}
+                            >
+                              {formatCurrency(option.priceCents)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <dl className="mt-5 space-y-2 border-y border-[#DDD3BF] py-4 text-xs">
                   <div className="flex justify-between gap-4">
                     <dt className="tracking-[0.14em] uppercase text-[#6B756F]">Metal</dt>
                     <dd className="font-medium text-[#0D281E]">{product.metal}</dd>
@@ -90,12 +138,8 @@ export function ProductDetailModal({
                   <div className="flex justify-between gap-4">
                     <dt className="tracking-[0.14em] uppercase text-[#6B756F]">Gemstone</dt>
                     <dd className="font-medium text-[#0D281E]">
-                      {product.gemstone} ({product.carat})
+                      {product.gemstone} ({activeCarat?.label ?? product.carat})
                     </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="tracking-[0.14em] uppercase text-[#6B756F]">Dimensions</dt>
-                    <dd className="text-right font-medium text-[#0D281E]">{product.dimensions}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="tracking-[0.14em] uppercase text-[#6B756F]">Certificate</dt>
@@ -104,7 +148,7 @@ export function ProductDetailModal({
                 </dl>
 
                 {product.categorySlug === 'rings' && (
-                  <div className="mt-5">
+                  <div className="mt-4">
                     <label
                       htmlFor="ring-size-select"
                       className="mb-1.5 block text-[11px] font-medium tracking-[0.18em] uppercase text-[#5A655E]"
@@ -129,21 +173,24 @@ export function ProductDetailModal({
                   </div>
                 )}
 
-                <p className="mt-4 text-xs leading-6 text-[#5A655E]">
-                  {product.craftsmanshipNotes}
-                </p>
-
                 <button
                   type="button"
                   disabled={product.stockQty <= 0 || isAdding}
-                  onClick={() => onAddToCart(product, size)}
-                  className="mt-6 w-full bg-[#0D281E] py-3.5 text-xs font-semibold tracking-[0.22em] uppercase text-[#DFC285] transition-colors hover:bg-[#1B4332] disabled:opacity-45"
+                  onClick={() =>
+                    onAddToCart(
+                      product,
+                      caratOptions.length > 1 && activeCarat
+                        ? `${size} / ${activeCarat.label}`
+                        : size,
+                    )
+                  }
+                  className="mt-5 w-full bg-[#0D281E] py-3.5 text-xs font-semibold tracking-[0.22em] uppercase text-[#DFC285] transition-colors hover:bg-[#1B4332] disabled:opacity-45"
                 >
                   {product.stockQty <= 0
                     ? 'Currently Reserved'
                     : isAdding
                       ? 'Adding to Bag...'
-                      : `Add to Bag (${formatCurrency(product.priceCents)})`}
+                      : `Add to Bag (${formatCurrency(displayPriceCents)})`}
                 </button>
 
                 <div className="mt-4 flex items-center gap-2 text-[11px] text-[#5A655E]">
