@@ -134,45 +134,21 @@ async function main() {
   await zoomOut(page, recorder, 520);
   await smoothPause(recorder, 350);
 
-  // 3. Scroll to Collections
+  // 3. Scroll smoothly to Collections (no repetitive category-button clicks)
   await scrollToSection(page, recorder, 'collections', 60, 1050);
-  await smoothPause(recorder, 600);
+  await smoothPause(recorder, 1100);
   await recorder.saveStill('web-02-collection');
 
-  // Filter: Rings (zoom in -> click -> zoom out)
-  const ringsBtn = await tagTargetByText(page, 'section#collections button', 'Rings', 'btn-rings');
-  await zoomIn(page, recorder, ringsBtn, IS_LONG ? 1.7 : 1.55, 520, 0.35);
-  await clickWithRipple(page, recorder, ringsBtn);
-  await smoothPause(recorder, 380);
-  await zoomOut(page, recorder, 480);
-  await smoothPause(recorder, 900);
-
-  // Filter: Necklaces (zoom in -> click -> zoom out)
-  const neckBtn = await tagTargetByText(page, 'section#collections button', 'Necklaces', 'btn-necklaces');
-  await zoomIn(page, recorder, neckBtn, IS_LONG ? 1.7 : 1.55, 500, 0.35);
-  await clickWithRipple(page, recorder, neckBtn);
-  await smoothPause(recorder, 380);
-  await zoomOut(page, recorder, 480);
-  await smoothPause(recorder, 850);
-
-  // Filter: All Pieces (zoom in -> click -> zoom out)
-  const allBtn = await tagTargetByText(page, 'section#collections button', 'All Pieces', 'btn-all');
-  await zoomIn(page, recorder, allBtn, IS_LONG ? 1.7 : 1.55, 480, 0.35);
-  await clickWithRipple(page, recorder, allBtn);
-  await smoothPause(recorder, 350);
-  await zoomOut(page, recorder, 460);
-  await smoothPause(recorder, 600);
-
-  // Sort dropdown: Price High to Low (zoom in -> select -> zoom out)
-  await zoomIn(page, recorder, 'select[aria-label="Sort collection"]', IS_LONG ? 1.66 : 1.52, 480, 0.38);
+  // One clean sort demonstration (zoom in -> select -> zoom out)
+  await zoomIn(page, recorder, 'select[aria-label="Sort collection"]', IS_LONG ? 1.62 : 1.48, 480, 0.38);
   await page.locator('select[aria-label="Sort collection"]').selectOption('price_desc');
-  await smoothPause(recorder, 550);
+  await smoothPause(recorder, 600);
   await zoomOut(page, recorder, 460);
-  await smoothPause(recorder, 900);
+  await smoothPause(recorder, 850);
 
   // Reset sort to Featured
   await page.locator('select[aria-label="Sort collection"]').selectOption('featured');
-  await smoothPause(recorder, 450);
+  await smoothPause(recorder, 500);
 
   // 4. Open Veridian Step-Cut Solitaire Detail Modal (zoom in -> click -> zoom out)
   const detailsBtn = await tagTargetByText(page, 'article button', 'Details', 'btn-details');
