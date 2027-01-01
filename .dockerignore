@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+tasks
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*

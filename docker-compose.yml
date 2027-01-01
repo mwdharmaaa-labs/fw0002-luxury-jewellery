@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: veral-luxury-jewellery:local
+    restart: "no"
+    ports:
+      - "${APP_PORT:-4192}:8080"
+    cpus: "${DOCKER_CPU_LIMIT:-1.0}"
+    mem_limit: "${DOCKER_MEM_LIMIT:-512m}"
+    memswap_limit: "${DOCKER_MEM_LIMIT:-512m}"
+    environment:
+      PORT: "8080"
+      HOST: "0.0.0.0"
+      DB_PATH: "/tmp/veral.sqlite"
+    read_only: true
+    tmpfs:
+      - /tmp
