@@ -109,8 +109,8 @@ async function main() {
   });
   await waitFrames(page, 4);
 
-  // 1. Hero reveal hold
-  await smoothPause(recorder, 950);
+  // 1. Hero reveal hold (crisp 0.4s before full-page scroll)
+  await smoothPause(recorder, 400);
   await recorder.saveStill('web-01-hero');
 
   // 2. Full top-to-bottom scroll all the way to the footer, then back up to Category Strip
