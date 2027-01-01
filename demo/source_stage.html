@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>w0001-coffeshop</title>
+    <style>
+      :root {
+        --canvas: #0a0a0a;
+        --panel: #101010;
+        --ink: #e5e5e5;
+        --soft: #a3a3a3;
+        --muted: #737373;
+        --line: #242424;
+        --line-strong: #3d3d3d;
+        --chip: #1a1a1a;
+        --chip-strong: #262626;
+        --gutter: #555555;
+        --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      #source-studio-bg {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+      #source-laptop-rig {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        transform-origin: 0 0;
+      }
+      #source-screen-zoom {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        transform-origin: 0 0;
+        display: flex;
+        background: var(--canvas);
+      }
+
+      /* Left Explorer sidebar (landscape 16:9) */
+      .explorer {
+        width: 300px;
+        flex: none;
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        padding: 36px 14px;
+      }
+      .tree {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      .tree-folder {
+        height: 28px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tree-item {
+        height: 36px;
+        padding: 0 10px 0 20px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--soft);
+        gap: 8px;
+      }
+      .tree-item.dim {
+        color: #4a4a4a;
+        height: 28px;
+        font-size: 12px;
+      }
+      .tree-item.active {
+        background: var(--chip-strong);
+        border-color: var(--line-strong);
+        color: var(--ink);
+      }
+      .tree-item-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tree-badge {
+        font-size: 9.5px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--chip);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        flex: none;
+      }
+      .tree-item.active .tree-badge {
+        background: #303030;
+        border-color: #484848;
+        color: var(--ink);
+      }
+
+      /* Main Code Stage */
+      .editor-canvas {
+        flex: 1;
+        min-width: 0;
+        padding: 40px 52px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--canvas);
+      }
+      .code-frame {
+        padding: 26px 30px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: #0d0d0d;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        overflow: hidden;
+      }
+      .code-line {
+        display: flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px 0 6px;
+        border-left: 2px solid transparent;
+        border-radius: 0 4px 4px 0;
+        font-family: var(--font-mono);
+        font-size: 18px;
+        line-height: 1.5;
+        white-space: pre;
+      }
+      .code-line.compact {
+        min-height: 27px;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      .code-line.crucial {
+        background: rgba(255, 255, 255, 0.032);
+        border-left-color: rgba(255, 255, 255, 0.38);
+      }
+      .code-line.typing-active {
+        background: rgba(255, 255, 255, 0.068);
+        border-left-color: #f5f5f5;
+      }
+      .code-line.context {
+        opacity: 1;
+      }
+      .ln {
+        width: 44px;
+        flex: none;
+        text-align: right;
+        padding-right: 18px;
+        color: #737373;
+        font-size: 13px;
+        user-select: none;
+      }
+      .code-text {
+        color: #f5f5f5;
+      }
+
+      /* Portrait 3:4 layout (1080x1440 for IG & TikTok) */
+      @media (max-width: 1200px) {
+        #source-screen-zoom {
+          flex-direction: column;
+        }
+        .explorer {
+          width: 100%;
+          border-right: none;
+          border-bottom: 1px solid var(--line);
+          padding: 28px 24px 20px;
+        }
+        .tree {
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .tree-folder, .tree-item.dim {
+          display: none;
+        }
+        .tree-item {
+          padding: 0 14px;
+          height: 40px;
+          font-size: 14px;
+        }
+        .editor-canvas {
+          padding: 32px 24px;
+        }
+        .code-frame {
+          padding: 26px 20px;
+        }
+        .code-line {
+          min-height: 36px;
+          font-size: 16.5px;
+        }
+        .code-line.compact {
+          min-height: 30px;
+          font-size: 14px;
+        }
+        .ln {
+          width: 34px;
+          padding-right: 12px;
+          font-size: 12px;
+        }
+      }
+
+      /* Pure White Monochrome Syntax Tokens (zero gray code) */
+      .tok-kw { color: #ffffff; font-weight: 600; }
+      .tok-str { color: #ffffff; }
+      .tok-num { color: #ffffff; }
+      .tok-comment { color: #ffffff; font-style: italic; }
+      .tok-type { color: #ffffff; }
+      .tok-punct { color: #ffffff; }
+      .tok-pending { color: #ffffff; opacity: 0.85; }
+
+      .caret {
+        display: inline-block;
+        width: 2.5px;
+        height: 20px;
+        margin: 0 1px;
+        vertical-align: -4px;
+        background: #f5f5f5;
+        border-radius: 1px;
+      }
+      .caret.caret-hidden {
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body data-cinema-mode="source">
+    <div id="source-studio-bg">
+      <div id="source-laptop-rig">
+        <div id="source-screen-zoom">
+          <aside class="explorer">
+            <div class="tree" id="explorer-tree"></div>
+          </aside>
+          <section class="editor-canvas">
+            <div class="code-frame" id="code-frame"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const KEYWORDS = new Set([
+        'import', 'export', 'from', 'const', 'let', 'function', 'return',
+        'type', 'interface', 'try', 'catch', 'as', 'new', 'null', 'true', 'false', 'if',
+      ]);
+      const TOKEN_RE = /('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\/\/.*$|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|[{}()[\].,:;<>!=+\-*/?&|]+)/g;
+
+      function escapeHtml(s) {
+        return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      }
+
+      function highlightLine(line) {
+        let out = '';
+        let cur = 0;
+        for (const m of line.matchAll(TOKEN_RE)) {
+          const i = m.index || 0;
+          if (i > cur) out += escapeHtml(line.slice(cur, i));
+          const raw = m[0];
+          let cls = '';
+          if (raw.startsWith('//')) cls = 'tok-comment';
+          else if (raw[0] === "'" || raw[0] === '"' || raw[0] === '`') cls = 'tok-str';
+          else if (/^\d/.test(raw)) cls = 'tok-num';
+          else if (KEYWORDS.has(raw)) cls = 'tok-kw';
+          else if (/^[A-Z]/.test(raw)) cls = 'tok-type';
+          else if (/^[{}()[\].,:;<>!=+\-*/?&|]+$/.test(raw)) cls = 'tok-punct';
+          out += cls ? `<span class="${cls}">${escapeHtml(raw)}</span>` : escapeHtml(raw);
+          cur = i + raw.length;
+        }
+        if (cur < line.length) out += escapeHtml(line.slice(cur));
+        return out;
+      }
+
+      const fileBase = (p) => p.split('/').pop();
+      const fileLang = (p) => (p.endsWith('.tsx') ? 'TSX' : 'TS');
+
+      window.__sourceStage = {
+        _crucialRows: [],
+        _totalChars: 1,
+        _typedChars: 0,
+        _lastTypedChars: -1,
+        _lastBlinkOn: true,
+        _typingAnim: null,
+
+        loadExcerpts(items) {
+          const tree = document.getElementById('explorer-tree');
+          tree.innerHTML = '';
+          const groups = [
+            { label: 'v server', prefix: 'server/' },
+            { label: 'v src/core', prefix: 'src/core/' },
+            { label: 'v src/features/board', prefix: 'src/features/board/' },
+            { label: 'v src/features/cards', prefix: 'src/features/cards/' },
+            { label: 'v src/features/overview', prefix: 'src/features/overview/' },
+            { label: 'v src', prefix: 'src/', exact: true },
+          ];
+
+          groups.forEach((g) => {
+            const matched = items.filter((x) => {
+              if (!x.path.startsWith(g.prefix)) return false;
+              if (g.exact) return !x.path.slice(g.prefix.length).includes('/');
+              return true;
+            });
+            if (matched.length === 0) return;
+            const f = document.createElement('div');
+            f.className = 'tree-folder';
+            f.textContent = g.label;
+            tree.appendChild(f);
+            matched.forEach((x) => tree.appendChild(this._makeTreeItem(x)));
+          });
+
+          ['  components/', '  test/', '  Dockerfile', '  docker-compose.yml'].forEach((label) => {
+            const d = document.createElement('div');
+            d.className = 'tree-item dim';
+            d.textContent = label;
+            tree.appendChild(d);
+          });
+
+          this._startBlinkLoop();
+        },
+
+        _makeTreeItem(item) {
+          const el = document.createElement('div');
+          el.className = 'tree-item';
+          el.dataset.sourceFile = item.path;
+          el.innerHTML = `
+            <span class="tree-item-name">${fileBase(item.path)}</span>
+            <span class="tree-badge">${fileLang(item.path)}</span>
+          `;
+          return el;
+        },
+
+        openExcerpt(item, initialChars = 0) {
+          document.querySelectorAll('.tree-item[data-source-file]').forEach((el) => {
+            el.classList.toggle('active', el.dataset.sourceFile === item.path);
+          });
+
+          const frame = document.getElementById('code-frame');
+          frame.innerHTML = '';
+          const compact = item.viewLines.length >= 25;
+          this._crucialRows = [];
+          let acc = 0;
+
+          item.viewLines.forEach((rawLine, idx) => {
+            const lineNum = item.viewStartLine + idx;
+            const isCrucial = lineNum >= item.startLine && lineNum <= item.endLine;
+            const row = document.createElement('div');
+            row.className = `code-line${compact ? ' compact' : ''} ${isCrucial ? 'crucial' : 'context'}`;
+            row.dataset.lineNum = String(lineNum);
+            const ln = document.createElement('span');
+            ln.className = 'ln';
+            ln.textContent = String(lineNum);
+            const codeSpan = document.createElement('span');
+            codeSpan.className = 'code-text';
+            row.appendChild(ln);
+            row.appendChild(codeSpan);
+            frame.appendChild(row);
+
+            if (isCrucial) {
+              this._crucialRows.push({ row, text: rawLine, start: acc, el: codeSpan });
+              acc += rawLine.length + 1;
+            } else {
+              codeSpan.innerHTML = highlightLine(rawLine);
+            }
+          });
+
+          this._totalChars = Math.max(1, acc - 1);
+          this._typedChars = initialChars >= 0 ? Math.min(this._totalChars, initialChars) : this._totalChars;
+          this._lastTypedChars = -1;
+          this._typingAnim = null;
+          this._renderAt(this._typedChars, true);
+        },
+
+        startTyping(durationMs = 2000, followScale = 0) {
+          this._followScale = followScale;
+          this._typingAnim = {
+            start: performance.now(),
+            duration: Math.max(100, durationMs),
+            from: 0,
+            to: this._totalChars,
+          };
+          this._updateCameraFollow(true);
+        },
+
+        _updateCameraFollow(snap = false) {
+          if (!this._followScale || !window.__lensCam) return;
+          const caretEl = document.querySelector('#code-frame .caret');
+          const zoomPlane = document.getElementById('source-screen-zoom');
+          if (!caretEl || !zoomPlane) return;
+          let x = 0;
+          let y = 0;
+          let node = caretEl;
+          while (node && node !== zoomPlane) {
+            x += node.offsetLeft || 0;
+            y += node.offsetTop || 0;
+            node = node.offsetParent;
+          }
+          x += (caretEl.offsetWidth || 2) / 2;
+          y += (caretEl.offsetHeight || 20) / 2;
+          window.__lensCam.followLocalPoint(x, y, this._followScale, snap ? 0.35 : 0.22);
+        },
+
+        _startBlinkLoop() {
+          if (this._blinkStarted) return;
+          this._blinkStarted = true;
+          const tick = (now) => {
+            if (this._typingAnim) {
+              const p = Math.min(1, (now - this._typingAnim.start) / this._typingAnim.duration);
+              let nextChars = Math.round(this._typingAnim.from + (this._typingAnim.to - this._typingAnim.from) * p);
+              // Skip leading indentation pauses so every visible frame advances smoothly onto real code
+              for (const entry of this._crucialRows) {
+                const local = nextChars - entry.start;
+                if (local >= 0 && local < entry.text.length) {
+                  const firstVisible = entry.text.search(/\S/);
+                  if (firstVisible > 0 && local < firstVisible) {
+                    nextChars = entry.start + firstVisible;
+                  }
+                  break;
+                }
+              }
+              this._typedChars = Math.min(this._totalChars, nextChars);
+              if (p >= 1) this._typingAnim = null;
+            }
+            const blinkOn = Math.floor(now / 420) % 2 === 0;
+            this._renderAt(this._typedChars, blinkOn);
+            if (this._typingAnim && this._followScale) {
+              this._updateCameraFollow(false);
+            }
+            window.requestAnimationFrame(tick);
+          };
+          window.requestAnimationFrame(tick);
+        },
+
+        _renderAt(chars, blinkOn) {
+          if (chars === this._lastTypedChars && blinkOn === this._lastBlinkOn) return;
+          this._lastTypedChars = chars;
+          this._lastBlinkOn = blinkOn;
+          const done = chars >= this._totalChars;
+
+          for (let i = 0; i < this._crucialRows.length; i += 1) {
+            const entry = this._crucialRows[i];
+            const localChars = Math.max(0, Math.min(entry.text.length, chars - entry.start));
+            const isCurrent = !done && chars >= entry.start && chars <= entry.start + entry.text.length;
+            entry.row.classList.toggle('typing-active', isCurrent);
+
+            if (localChars === 0 && !isCurrent) {
+              entry.el.innerHTML = '';
+            } else {
+              const typed = entry.text.slice(0, localChars);
+              const caret = isCurrent
+                ? `<span class="caret${blinkOn ? '' : ' caret-hidden'}"></span>`
+                : '';
+              entry.el.innerHTML = `${highlightLine(typed)}${caret}`;
+            }
+          }
+        },
+      };
+    </script>
+  </body>
+</html>

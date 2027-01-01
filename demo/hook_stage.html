@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Veral Hook Stage</title>
+    <style>
+      :root {
+        --emerald-deep: #061610;
+        --emerald: #0b241a;
+        --emerald-glow: #1b4332;
+        --gold: #c6a15b;
+        --gold-bright: #ead098;
+        --ivory: #f8f3e8;
+        --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+        --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--emerald-deep);
+        color: var(--ivory);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      #web-reveal-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        opacity: 0;
+        transform: scale(1.16);
+        transform-origin: center center;
+        z-index: 1;
+      }
+      #hook-stage {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding: 40px;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(27, 67, 50, 0.92) 0%, rgba(10, 32, 23, 0.96) 48%, rgba(5, 17, 12, 1) 100%);
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+      .ring-orb {
+        position: relative;
+        width: min(56vw, 480px);
+        height: min(56vw, 480px);
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1200px;
+      }
+      .orbit-line {
+        position: absolute;
+        inset: -14px;
+        border-radius: 9999px;
+        border: 1.5px solid rgba(198, 161, 91, 0.45);
+        border-top-color: var(--gold-bright);
+        border-bottom-color: rgba(234, 208, 152, 0.15);
+      }
+      .orbit-line-inner {
+        position: absolute;
+        inset: -4px;
+        border-radius: 9999px;
+        border: 1px dashed rgba(198, 161, 91, 0.25);
+      }
+      .ring-frame {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 9999px;
+        overflow: hidden;
+        border: 2px solid rgba(223, 194, 133, 0.55);
+        box-shadow:
+          0 0 0 8px rgba(198, 161, 91, 0.08),
+          0 34px 90px rgba(0, 0, 0, 0.72),
+          0 0 70px rgba(27, 67, 50, 0.65);
+        transform-style: preserve-3d;
+        background: #081c15;
+      }
+      .ring-frame img {
+        width: 112%;
+        height: 112%;
+        object-fit: cover;
+        margin-left: -6%;
+        margin-top: -6%;
+        display: block;
+      }
+      .sheen {
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(
+          115deg,
+          transparent 36%,
+          rgba(234, 208, 152, 0.34) 50%,
+          transparent 64%
+        );
+        transform: translateX(-60%);
+        pointer-events: none;
+      }
+      .headline {
+        text-align: center;
+        max-width: 920px;
+        z-index: 3;
+      }
+      .headline h1 {
+        font-family: var(--font-serif);
+        font-size: clamp(50px, 6.2vw, 88px);
+        line-height: 0.98;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ivory);
+        text-shadow: 0 12px 38px rgba(0, 0, 0, 0.55);
+      }
+      .headline h1 span {
+        color: var(--gold-bright);
+        font-style: italic;
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        z-index: 3;
+      }
+      .carat-row {
+        display: flex;
+        gap: 12px;
+        padding: 8px;
+        background: rgba(6, 22, 16, 0.78);
+        border: 1px solid rgba(198, 161, 91, 0.38);
+      }
+      .carat-btn {
+        min-width: 132px;
+        padding: 12px 20px;
+        border: 1px solid rgba(198, 161, 91, 0.35);
+        background: rgba(13, 40, 30, 0.9);
+        color: #cbd7cf;
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
+      }
+      .carat-btn.active {
+        background: var(--gold);
+        border-color: var(--gold-bright);
+        color: #061610;
+        box-shadow: 0 0 28px rgba(198, 161, 91, 0.45);
+      }
+      .price-pill {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 14px;
+        padding: 12px 30px;
+        background: rgba(13, 40, 30, 0.92);
+        border: 1.5px solid rgba(223, 194, 133, 0.65);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      .price-label {
+        font-size: 13px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--gold-bright);
+      }
+      .price-value {
+        font-family: var(--font-serif);
+        font-size: clamp(44px, 4.6vw, 66px);
+        font-weight: 700;
+        line-height: 1;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+      #cursor {
+        position: fixed;
+        width: 26px;
+        height: 26px;
+        z-index: 20;
+        pointer-events: none;
+        transform: translate(-3px, -3px);
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+      }
+      #ripple {
+        position: fixed;
+        width: 14px;
+        height: 14px;
+        border-radius: 9999px;
+        border: 2.5px solid var(--gold-bright);
+        transform: translate(-50%, -50%) scale(0.4);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 19;
+      }
+      .watermark {
+        position: fixed;
+        left: 24px;
+        bottom: 20px;
+        z-index: 30;
+        padding: 5px 12px;
+        border-radius: 9999px;
+        border: 1px solid rgba(223, 194, 133, 0.28);
+        background: rgba(6, 22, 16, 0.76);
+        color: rgba(248, 243, 232, 0.92);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+      }
+      @media (max-width: 1200px) {
+        #hook-stage { gap: 36px; }
+        .ring-orb { width: min(72vw, 560px); height: min(72vw, 560px); }
+        .headline h1 { font-size: 74px; }
+        .carat-btn { min-width: 170px; padding: 16px 22px; font-size: 19px; }
+        .price-value { font-size: 62px; }
+      }
+    </style>
+  </head>
+  <body>
+    <img id="web-reveal-bg" src="/out/.web-hero.png" alt="" />
+    <main id="hook-stage">
+      <div class="headline">
+        <h1>This ring costs <span>more than your car</span></h1>
+      </div>
+
+      <div class="ring-orb" id="ring-orb">
+        <div class="orbit-line" id="orbit-outer"></div>
+        <div class="orbit-line-inner" id="orbit-inner"></div>
+        <div class="ring-frame" id="ring-frame">
+          <img id="ring-img" src="" alt="Veridian Step-Cut Solitaire" />
+          <div class="sheen" id="sheen"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="carat-row">
+          <button class="carat-btn" id="btn-small">1.84 ct</button>
+          <button class="carat-btn active" id="btn-mid">2.45 ct</button>
+          <button class="carat-btn" id="btn-high">4.21 ct</button>
+        </div>
+        <div class="price-pill" id="price-pill">
+          <span class="price-label" id="carat-label">2.45 ct</span>
+          <span class="price-value" id="price-val">$14,800</span>
+        </div>
+      </div>
+    </main>
+
+    <div id="ripple"></div>
+    <svg id="cursor" viewBox="0 0 24 24" fill="none">
+      <path d="M4 3l14 10-6.2 1.1L9.5 21 4 3z" fill="#f8f3e8" stroke="#061610" stroke-width="1.6" stroke-linejoin="round" />
+    </svg>
+    <div class="watermark">mwdharmaaa</div>
+  </body>
+</html>

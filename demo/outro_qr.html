@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>fw0002-luxury-jewellery - Source Code</title>
+    <style>
+      :root {
+        --canvas: #061610;
+        --panel: #0d281e;
+        --ink: #f8f3e8;
+        --soft: #c8d4cc;
+        --gold: #dfc285;
+        --line: rgba(198, 161, 91, 0.35);
+        --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 45%, #123728 0%, #061610 75%);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        padding: 48px 56px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+        max-width: 88vw;
+      }
+      .qr-wrap {
+        padding: 20px;
+        background: #ffffff;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      }
+      .qr-wrap img {
+        display: block;
+        width: 360px;
+        height: 360px;
+        image-rendering: pixelated;
+      }
+      .meta {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+      }
+      .kicker {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--gold);
+      }
+      .url {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--soft);
+        background: #081c15;
+        border: 1px solid var(--line);
+        padding: 10px 22px;
+      }
+      .watermark {
+        position: fixed;
+        left: 24px;
+        bottom: 20px;
+        padding: 5px 12px;
+        border-radius: 9999px;
+        border: 1px solid rgba(223, 194, 133, 0.28);
+        background: rgba(6, 22, 16, 0.78);
+        color: rgba(248, 243, 232, 0.92);
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+      }
+      @media (max-width: 1200px) {
+        .card { padding: 48px 40px; gap: 32px; }
+        .qr-wrap img { width: 440px; height: 440px; }
+        .kicker { font-size: 30px; }
+        .url { font-size: 17px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" id="qr-card">
+      <div class="qr-wrap">
+        <img src="repo-qr.png" alt="QR code to GitHub repository" />
+      </div>
+      <div class="meta">
+        <span class="kicker">Scan QR code for source code</span>
+        <span class="url">github.com/mwdharmaaa-labs/fw0002-luxury-jewellery</span>
+      </div>
+    </main>
+    <div class="watermark" aria-hidden="true">mwdharmaaa</div>
+  </body>
+</html>
