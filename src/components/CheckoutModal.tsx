@@ -65,14 +65,14 @@ export function CheckoutModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#081C15]/80 p-4 backdrop-blur-sm"
+      className="veral-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-[#081C15]/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Checkout"
       onClick={handleResetClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[#C6A15B]/45 bg-[#F6F2EA] p-7 shadow-2xl sm:p-9"
+        className="veral-modal-enter relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[#C6A15B]/45 bg-[#F6F2EA] p-7 shadow-2xl sm:p-9"
         onClick={(e) => e.stopPropagation()}
       >
         <button
