@@ -179,30 +179,68 @@ async function main() {
   await page.waitForSelector('aside li');
   await smoothPause(recorder, 500);
 
-  // 6. Cart Drawer exact choreography:
+  // 6. Cart Drawer exact choreography (zero blank gap):
   //    (a) Zoom into top (Your Bag header + item card showing 4.21 ct / $33,300)
-  await zoomIn(page, recorder, 'aside li', IS_LONG ? 1.6 : 1.48, 620, 0.28);
-  await smoothPause(recorder, 1300);
+  await zoomIn(page, recorder, 'aside li', IS_LONG ? 1.55 : 1.44, 560, 0.28);
+  await smoothPause(recorder, 1000);
   await recorder.saveStill('web-05a-cart-top');
 
-  //    (b) WHILE STILL ZOOMED IN, pan/scroll straight down to Subtotal / Total / Proceed to Checkout
+  //    (b) WHILE STILL ZOOMED IN, glide straight down to Subtotal / Total / Proceed to Checkout
   const checkoutBtn = await tagTargetByText(page, 'aside button', 'Proceed to Checkout', 'btn-checkout');
-  await zoomIn(page, recorder, checkoutBtn, IS_LONG ? 1.6 : 1.48, 1250, 0.78);
-  await smoothPause(recorder, 1200);
+  await zoomIn(page, recorder, checkoutBtn, IS_LONG ? 1.55 : 1.44, 650, 0.72);
+  await smoothPause(recorder, 950);
   await recorder.saveStill('web-05b-cart-bottom');
 
   //    (c) Click Proceed to Checkout -> zoom out to Checkout modal
   await clickWithRipple(page, recorder, checkoutBtn);
   await page.waitForSelector('div[role="dialog"] h2');
   await zoomOut(page, recorder, 540);
-  await smoothPause(recorder, 950);
+  await smoothPause(recorder, 700);
   await recorder.saveStill('web-05c-checkout-modal');
 
-  // Close Checkout modal cleanly
-  await zoomIn(page, recorder, 'button[aria-label="Close checkout"]', IS_LONG ? 1.5 : 1.42, 440, 0.25);
-  await clickWithRipple(page, recorder, 'button[aria-label="Close checkout"]');
+  //    (d) Zoom into Complete Reservation form, type every field live, and submit real SQLite order!
+  await zoomIn(page, recorder, 'div[role="dialog"] form', IS_LONG ? 1.28 : 1.22, 480, 0.5);
+  await typeInto(page, recorder, 'div[role="dialog"] input[placeholder="Elena Hartono"]', 'Elena Hartono', 28);
+  await typeInto(page, recorder, 'div[role="dialog"] input[type="email"]', 'elena@veral.ch', 24);
+  await typeInto(
+    page,
+    recorder,
+    'div[role="dialog"] input[placeholder="Street address, suite, or residence"]',
+    '12 Jalan Sudirman',
+    22,
+  );
+  const locInputs = page.locator('div[role="dialog"] input:not([placeholder]):not([type="email"])');
+  const cityFields = ['Jakarta', 'Indonesia', '10220'];
+  for (let i = 0; i < cityFields.length; i += 1) {
+    const field = locInputs.nth(i);
+    await field.focus();
+    for (let j = 1; j <= cityFields[i].length; j += 1) {
+      await field.fill(cityFields[i].slice(0, j));
+      await recorder.advance(24);
+    }
+  }
+  await typeInto(
+    page,
+    recorder,
+    'div[role="dialog"] textarea',
+    'Sealed box with gold ribbon',
+    20,
+  );
+  await recorder.saveStill('web-05d-checkout-filled');
+  await clickWithRipple(page, recorder, 'div[role="dialog"] button[type="submit"]');
+  await page.waitForSelector('div[role="dialog"] h2');
+  await page.waitForFunction(() => document.body.innerText.includes('Reservation Confirmed'));
+  await smoothPause(recorder, 700);
+  await zoomOut(page, recorder, 480);
+  await smoothPause(recorder, 1250);
+  await recorder.saveStill('web-05e-order-confirmed');
+
+  // Click Return to Maison
+  const returnBtn = await tagTargetByText(page, 'div[role="dialog"] button', 'Return to Maison', 'btn-return-maison');
+  await zoomIn(page, recorder, returnBtn, IS_LONG ? 1.5 : 1.4, 420, 0.55);
+  await clickWithRipple(page, recorder, returnBtn);
   await zoomOut(page, recorder, 460);
-  await smoothPause(recorder, 400);
+  await smoothPause(recorder, 350);
 
   // 7. Scroll to Atelier section
   await scrollToSection(page, recorder, 'atelier', 60, 1200);
