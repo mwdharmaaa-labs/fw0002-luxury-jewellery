@@ -2,8 +2,10 @@ import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  clickWithRipple,
   smoothPause,
   waitFrames,
+  zoomIn,
   zoomOut,
 } from './actor.mjs';
 import { CAMERA_INIT_SCRIPT } from './camera_runtime.mjs';
@@ -25,6 +27,8 @@ const VIDEO_FPS = Number(process.env.VIDEO_FPS || 30);
 
 const SPECS = [
   { path: 'src/core/carat.ts', startLine: 10, endLine: 44, viewStartLine: 10, viewEndLine: 44 },
+  { path: 'server/routes-cart.mjs', startLine: 9, endLine: 32, viewStartLine: 9, viewEndLine: 32 },
+  { path: 'server/routes-orders.mjs', startLine: 98, endLine: 124, viewStartLine: 98, viewEndLine: 124 },
 ];
 
 async function main() {
@@ -77,19 +81,39 @@ async function main() {
   );
   await waitFrames(page, 4);
 
-  await smoothPause(recorder, IS_LONG ? 420 : 300);
-  const followScale = IS_LONG ? 2.0 : 1.75;
-  const typingMs = IS_LONG ? 6800 : 4800;
-  await page.evaluate(({ dur, fs }) => window.__sourceStage.startTyping(dur, fs), {
-    dur: typingMs,
-    fs: followScale,
-  });
-  await smoothPause(recorder, typingMs * 0.55);
-  await recorder.saveStill('src-01-carat-logic');
-  await smoothPause(recorder, typingMs * 0.45);
+  await smoothPause(recorder, IS_LONG ? 350 : 260);
 
-  await zoomOut(page, recorder, IS_LONG ? 550 : 400);
-  await smoothPause(recorder, IS_LONG ? 500 : 380);
+  for (let i = 0; i < excerpts.length; i += 1) {
+    const item = excerpts[i];
+
+    if (i > 0) {
+      await zoomIn(
+        page,
+        recorder,
+        `[data-source-file="${item.path}"]`,
+        IS_LONG ? 4.0 : 3.2,
+        IS_LONG ? 460 : 340,
+        IS_LONG ? 0.42 : 0.28,
+        IS_LONG ? 'left' : 'center',
+      );
+      await clickWithRipple(page, recorder, `[data-source-file="${item.path}"]`, IS_LONG ? 'left' : 'center', true);
+      await page.evaluate(({ ex, idx }) => window.__sourceStage.openExcerpt(ex, idx), { ex: item, idx: i });
+      await smoothPause(recorder, 220);
+    }
+
+    const followScale = IS_LONG ? 1.95 : 1.72;
+    const typingMs = IS_LONG ? 4600 : 3600;
+    await page.evaluate(({ dur, fs }) => window.__sourceStage.startTyping(dur, fs), {
+      dur: typingMs,
+      fs: followScale,
+    });
+    await smoothPause(recorder, typingMs * 0.55);
+    await recorder.saveStill(`src-0${i + 1}-${path.basename(item.path).replace(/[^a-z0-9]/gi, '-')}`);
+    await smoothPause(recorder, typingMs * 0.45);
+  }
+
+  await zoomOut(page, recorder, IS_LONG ? 520 : 400);
+  await smoothPause(recorder, IS_LONG ? 520 : 380);
 
   await browser.close();
   const s = recorder.stats();
