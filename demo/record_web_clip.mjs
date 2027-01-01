@@ -172,13 +172,23 @@ async function main() {
   await page.locator('select[aria-label="Sort collection"]').selectOption('featured');
   await smoothPause(recorder, 500);
 
-  // 4. Open Veridian Step-Cut Solitaire Detail Modal (zoom in -> click -> zoom out)
+  // 4. Scroll directly onto Veridian Step-Cut Solitaire card so cursor visibly clicks the RING card -> smooth modal transition
+  const ringCardY = await page.evaluate(() => {
+    const articles = Array.from(document.querySelectorAll('article'));
+    const card = articles.find((a) => (a.textContent || '').includes('Veridian Step-Cut Solitaire'));
+    if (!card) return 0;
+    const top = card.getBoundingClientRect().top + window.scrollY - 120;
+    return Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+  });
+  await scrollToY(page, recorder, ringCardY, 680);
+  await smoothPause(recorder, 200);
   const detailsBtn = await tagTargetByText(page, 'article button', 'Details', 'btn-details');
-  await zoomIn(page, recorder, detailsBtn, IS_LONG ? 1.64 : 1.48, 520, 0.52);
+  await zoomIn(page, recorder, detailsBtn, IS_LONG ? 1.55 : 1.42, 480, 0.56);
   await clickWithRipple(page, recorder, detailsBtn);
   await page.waitForSelector('[data-testid="carat-tier-2"]');
-  await zoomOut(page, recorder, 480);
-  await smoothPause(recorder, 900);
+  await smoothPause(recorder, 380);
+  await zoomOut(page, recorder, 460);
+  await smoothPause(recorder, 700);
   await recorder.saveStill('web-03-modal-open');
 
   // 5. Zoom in to Carat Weight selector -> click 4.21 ct (price jumps $14,800 -> $33,300)

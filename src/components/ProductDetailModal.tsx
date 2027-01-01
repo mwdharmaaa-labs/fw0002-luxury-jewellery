@@ -42,14 +42,14 @@ export function ProductDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#081C15]/75 p-4 backdrop-blur-sm"
+      className="veral-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-[#081C15]/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={product ? product.name : 'Loading piece details'}
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-[#C6A15B]/45 bg-[#F6F2EA] shadow-2xl"
+        className="veral-modal-enter relative max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-[#C6A15B]/45 bg-[#F6F2EA] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -68,11 +68,11 @@ export function ProductDetailModal({
         ) : (
           <div>
             <div className="grid grid-cols-1 md:grid-cols-2">
-              <div className="bg-[#0D281E]">
+              <div className="overflow-hidden bg-[#0D281E]">
                 <img
                   src={product.imageUrl}
                   alt={product.name}
-                  className="h-full min-h-[340px] w-full object-cover"
+                  className="veral-image-enter h-full min-h-[340px] w-full object-cover"
                 />
               </div>
 
