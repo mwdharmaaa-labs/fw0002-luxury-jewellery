@@ -127,10 +127,12 @@ async function main() {
   await zoomIn(page, recorder, catRings, IS_LONG ? 1.82 : 1.65, 520, 0.5);
   await smoothPause(recorder, 320);
   await recorder.saveStill('web-01b-cat-rings-zoom');
+  // Scroll carousel so High Jewellery is fully shown while Signets still peeks off the right edge
   await page.evaluate(() => {
     const scroller = document.querySelector('[data-testid="category-carousel"]');
     if (!scroller) return;
-    const target = scroller.scrollWidth - scroller.clientWidth;
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+    const target = Math.max(0, Math.round(maxScroll * 0.42));
     const t0 = performance.now();
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / 900);

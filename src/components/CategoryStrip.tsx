@@ -11,6 +11,7 @@ export function CategoryStrip({
   activeCategory,
   onSelectCategory,
 }: CategoryStripProps) {
+  const totalCount = categories.reduce((sum, c) => sum + c.productCount, 0);
   const displayCards =
     categories.length >= 4
       ? [
@@ -21,7 +22,23 @@ export function CategoryStrip({
             name: 'High Jewellery',
             tagline: 'One-of-one collars, Muzo reserves, and archive pieces.',
             imageUrl: '/images/necklace-collar.jpg',
-            productCount: categories.reduce((sum, c) => sum + c.productCount, 0),
+            productCount: totalCount,
+          },
+          {
+            id: -2,
+            slug: 'rings',
+            name: 'Signets',
+            tagline: 'Sculptural dome bands inlaid with flush-set emeralds.',
+            imageUrl: '/images/ring-signet.jpg',
+            productCount: 2,
+          },
+          {
+            id: -3,
+            slug: 'bracelets',
+            name: 'Tennis Lines',
+            tagline: 'Alternating oval emeralds and brilliant diamonds.',
+            imageUrl: '/images/bracelet-tennis.jpg',
+            productCount: 2,
           },
         ]
       : categories;
@@ -47,7 +64,7 @@ export function CategoryStrip({
         className="flex gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {displayCards.map((cat) => {
-          const isActive = activeCategory === cat.slug && cat.id !== -1;
+          const isActive = activeCategory === cat.slug && cat.id > 0;
           return (
             <button
               key={cat.id}
