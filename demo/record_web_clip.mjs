@@ -112,22 +112,22 @@ async function main() {
   // 1. Start already mid-scroll to seamlessly match the hook's outgoing motion!
   await recorder.saveStill('web-01-hero');
 
-  // 2. Full top-to-bottom scroll all the way to the footer, then back up to Category Strip
+  // 2. Natural readable top-to-bottom scroll all the way to the footer, then smoothly back up
   const maxScrollY = await page.evaluate(() => {
     const metrics = window.__lensCam.getScrollMetrics();
-    window.scrollTo({ top: 140, behavior: 'instant' });
+    window.scrollTo({ top: 100, behavior: 'instant' });
     return metrics.maxScroll;
   });
   await page.evaluate(
-    ({ dest, dur }) => window.__lensCam.smoothScrollTo(dest, dur, 'out'),
-    { dest: maxScrollY, dur: IS_LONG ? 1200 : 1080 },
+    ({ dest, dur }) => window.__lensCam.smoothScrollTo(dest, dur, 'inout'),
+    { dest: maxScrollY, dur: IS_LONG ? 2300 : 2100 },
   );
-  await recorder.advance(IS_LONG ? 1230 : 1110);
-  await smoothPause(recorder, 280);
-
-  // Scroll back up to Category Strip ("Curated by silhouette")
-  await scrollToY(page, recorder, IS_LONG ? 700 : 660, IS_LONG ? 1150 : 950);
+  await recorder.advance(IS_LONG ? 2340 : 2140);
   await smoothPause(recorder, 350);
+
+  // Scroll smoothly back up to Category Strip ("Curated by silhouette")
+  await scrollToY(page, recorder, IS_LONG ? 700 : 660, IS_LONG ? 1450 : 1250);
+  await smoothPause(recorder, 280);
 
   // Zoom in onto Rings category card, then pan horizontally across all 5 cards (including peeking High Jewellery)
   const catRings = await tagTargetByText(page, 'section button', 'Architectural solitaires', 'cat-rings');
