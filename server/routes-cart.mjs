@@ -6,6 +6,24 @@ import {
   sessionHeaders,
 } from './http-utils.mjs';
 
+function resolveUnitPriceCents(basePriceCents, baseCaratStr, ringSize) {
+  const baseMatch = String(baseCaratStr || '').match(/(\d+(?:\.\d+)?)/);
+  const selectedMatch = String(ringSize || '').match(/(\d+(?:\.\d+)?)\s*ct/i);
+  if (!baseMatch || !selectedMatch) return basePriceCents;
+
+  const baseCarat = Number.parseFloat(baseMatch[1]);
+  const selectedCarat = Number.parseFloat(selectedMatch[1]);
+  if (!Number.isFinite(baseCarat) || baseCarat <= 0 || !Number.isFinite(selectedCarat)) {
+    return basePriceCents;
+  }
+
+  const ratio = selectedCarat / baseCarat;
+  if (Math.abs(ratio - 1) < 0.05) return basePriceCents;
+  if (ratio < 0.9) return Math.round((basePriceCents * 0.78) / 10000) * 10000;
+  if (ratio > 1.5) return Math.round((basePriceCents * 2.25) / 10000) * 10000;
+  return basePriceCents;
+}
+
 export function loadCartSnapshot(db, sessionId) {
   const rows = db
     .prepare(
@@ -22,7 +40,8 @@ export function loadCartSnapshot(db, sessionId) {
   let subtotalCents = 0;
   let itemCount = 0;
   const items = rows.map((r) => {
-    const lineTotalCents = r.price_cents * r.quantity;
+    const unitPriceCents = resolveUnitPriceCents(r.price_cents, r.carat, r.ring_size);
+    const lineTotalCents = unitPriceCents * r.quantity;
     subtotalCents += lineTotalCents;
     itemCount += r.quantity;
     return {
@@ -33,7 +52,7 @@ export function loadCartSnapshot(db, sessionId) {
       name: r.name,
       ringSize: r.ring_size,
       quantity: r.quantity,
-      unitPriceCents: r.price_cents,
+      unitPriceCents,
       lineTotalCents,
       stockQty: r.stock_qty,
       imageUrl: r.image_url,

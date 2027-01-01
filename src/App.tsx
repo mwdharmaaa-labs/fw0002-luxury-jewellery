@@ -230,7 +230,7 @@ export function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 border border-[#C6A15B]/50 bg-[#081C15] px-5 py-3 text-xs tracking-[0.14em] uppercase text-[#DFC285] shadow-xl"
+          className="fixed left-1/2 top-24 z-[60] -translate-x-1/2 border border-[#C6A15B]/50 bg-[#081C15] px-5 py-3 text-xs tracking-[0.14em] uppercase text-[#DFC285] shadow-xl"
         >
           {toast}
         </div>

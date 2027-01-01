@@ -147,3 +147,32 @@ test('appointments and newsletter endpoints validate and persist', async () => {
     await close();
   }
 });
+
+test('cart resolves dynamic carat tier pricing accurately', async () => {
+  const { baseUrl, close } = await startTestServer();
+  try {
+    const listRes = await fetch(`${baseUrl}/api/products?category=rings`);
+    const { products } = await listRes.json();
+    const ring = products.find((p) => p.slug === 'veridian-emerald-solitaire-ring');
+
+    const res = await fetch(`${baseUrl}/api/cart/items`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Cart-Session': 'test_carat_pricing_001',
+      },
+      body: JSON.stringify({
+        productId: ring.id,
+        quantity: 1,
+        ringSize: '52 (US 6) / 4.21 ct',
+      }),
+    });
+    assert.equal(res.status, 200);
+    const cart = await res.json();
+    assert.equal(cart.items[0].unitPriceCents, 3330000);
+    assert.equal(cart.subtotalCents, 3330000);
+    assert.equal(cart.totalCents, 3330000);
+  } finally {
+    await close();
+  }
+});
