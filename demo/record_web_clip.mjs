@@ -165,12 +165,20 @@ async function main() {
   await smoothPause(recorder, 950);
   await recorder.saveStill('web-04-carat-selected');
 
-  // Zoom to Add to Bag -> click -> Cart Drawer opens
+  // Zoom to Add to Bag -> click -> modal closes cleanly (shows navbar BAG badge increment to 1!)
   const addBtn = await tagTargetByText(page, 'div[role="dialog"] button', 'Add to Bag', 'btn-add-bag');
   await zoomIn(page, recorder, addBtn, IS_LONG ? 1.58 : 1.46, 480, 0.65);
   await clickWithRipple(page, recorder, addBtn);
+  await page.waitForFunction(() => !document.querySelector('div[role="dialog"]'));
+  await zoomOut(page, recorder, 420);
+  await smoothPause(recorder, 260);
+
+  // Zoom directly into navbar Bag button -> click with ripple -> Your Bag drawer opens!
+  await zoomIn(page, recorder, 'header button[aria-label^="Open shopping bag"]', IS_LONG ? 1.85 : 1.7, 500, 0.14);
+  await smoothPause(recorder, 260);
+  await clickWithRipple(page, recorder, 'header button[aria-label^="Open shopping bag"]');
   await page.waitForSelector('aside li');
-  await smoothPause(recorder, 500);
+  await smoothPause(recorder, 420);
 
   // 6. Cart Drawer exact choreography (zero blank gap):
   //    (a) Zoom into top (Your Bag header + item card showing 4.21 ct / $33,300)

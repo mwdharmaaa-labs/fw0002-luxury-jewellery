@@ -118,7 +118,6 @@ export function App() {
       const updated = await addToCart(product.id, 1, ringSize);
       setCart(updated);
       setDetailProduct(null);
-      setCartOpen(true);
       showToast(`Added ${product.name} to your bag.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to add item.');
