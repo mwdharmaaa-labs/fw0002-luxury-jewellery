@@ -159,15 +159,16 @@ async function main() {
           sheen.style.transform = `translateX(${(-60 + sp * 180).toFixed(1)}%)`;
         }
 
-        // Pull back stage into exact live homepage from 2.05s -> 2.85s
-        if (elapsed >= 2050) {
-          const rp = Math.min(1, (elapsed - 2050) / 800);
+        // Fast pull-back (2.0s -> 2.52s) AND start moving homepage downward right away!
+        if (elapsed >= 2000) {
+          const rp = Math.min(1, (elapsed - 2000) / 520);
           const e = easeInOut(rp);
           const stageScale = 1 - e * 0.24;
           stage.style.transform = `scale(${stageScale.toFixed(4)})`;
           stage.style.opacity = `${(1 - Math.pow(e, 1.35)).toFixed(3)}`;
-          webBg.style.opacity = `${Math.min(1, e * 1.15).toFixed(3)}`;
-          webBg.style.transform = `scale(${(1.14 - 0.14 * e).toFixed(4)})`;
+          webBg.style.opacity = `${Math.min(1, e * 1.35).toFixed(3)}`;
+          const scrollShift = Math.max(0, (elapsed - 2160) * 0.38);
+          webBg.style.transform = `scale(${(1.10 - 0.10 * e).toFixed(4)}) translateY(${(-scrollShift).toFixed(1)}px)`;
           cursor.style.opacity = `${(1 - e).toFixed(3)}`;
         }
 
@@ -184,7 +185,7 @@ async function main() {
   await recorder.saveStill('hook-00b-montage-swap');
   await recorder.advance(1250);
   await recorder.saveStill('hook-01-carat-click');
-  await recorder.advance(1160);
+  await recorder.advance(930);
 
   await browser.close();
   const s = recorder.stats();
