@@ -242,11 +242,12 @@ async function main() {
   await smoothPause(recorder, 950);
   await recorder.saveStill('web-05b-cart-bottom');
 
-  //    (c) Click Proceed to Checkout -> zoom out to Checkout modal
+  //    (c) Click Proceed to Checkout and pull camera out simultaneously for a buttery-smooth transition
   await clickWithRipple(page, recorder, checkoutBtn);
+  await page.evaluate(() => window.__lensCam.resetCamera(680));
   await page.waitForSelector('div[role="dialog"] h2');
-  await zoomOut(page, recorder, 540);
-  await smoothPause(recorder, 700);
+  await recorder.advance(760);
+  await smoothPause(recorder, 420);
   await recorder.saveStill('web-05c-checkout-modal');
 
   //    (d) Zoom into Complete Reservation form, type every field live, and submit real SQLite order!
