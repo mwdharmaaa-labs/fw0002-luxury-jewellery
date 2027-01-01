@@ -246,7 +246,9 @@ async function main() {
   await recorder.saveStill('web-05d-checkout-filled');
   await clickWithRipple(page, recorder, 'div[role="dialog"] button[type="submit"]');
   await page.waitForSelector('div[role="dialog"] h2');
-  await page.waitForFunction(() => document.body.innerText.includes('Reservation Confirmed'));
+  await page.waitForFunction(() =>
+    document.body.innerText.toUpperCase().includes('RESERVATION CONFIRMED'),
+  );
   await smoothPause(recorder, 700);
   await zoomOut(page, recorder, 480);
   await smoothPause(recorder, 1250);
