@@ -36,8 +36,10 @@ async function scrollToSection(page, recorder, id, offset = 60, durationMs = 110
     ({ secId, off }) => {
       const el = document.getElementById(secId);
       if (!el) return 0;
-      const top = el.getBoundingClientRect().top + window.scrollY - off;
-      return Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+      const host = document.getElementById('lens-screen-scroll') || document.documentElement;
+      const hostRect = host.getBoundingClientRect();
+      const top = el.getBoundingClientRect().top - hostRect.top + host.scrollTop - off;
+      return Math.max(0, Math.min(top, host.scrollHeight - host.clientHeight));
     },
     { secId: id, off: offset },
   );
@@ -172,18 +174,34 @@ async function main() {
   await page.locator('select[aria-label="Sort collection"]').selectOption('featured');
   await smoothPause(recorder, 500);
 
-  // 4. Scroll directly onto Veridian Step-Cut Solitaire card so cursor visibly clicks the RING card -> smooth modal transition
+  // 4. Scroll using real #lens-screen-scroll host directly onto Veridian Step-Cut Solitaire RING card
   const ringCardY = await page.evaluate(() => {
     const articles = Array.from(document.querySelectorAll('article'));
     const card = articles.find((a) => (a.textContent || '').includes('Veridian Step-Cut Solitaire'));
     if (!card) return 0;
-    const top = card.getBoundingClientRect().top + window.scrollY - 120;
-    return Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+    const host = document.getElementById('lens-screen-scroll') || document.documentElement;
+    const hostRect = host.getBoundingClientRect();
+    const top = card.getBoundingClientRect().top - hostRect.top + host.scrollTop - 100;
+    return Math.max(0, Math.min(top, host.scrollHeight - host.clientHeight));
   });
-  await scrollToY(page, recorder, ringCardY, 680);
-  await smoothPause(recorder, 200);
-  const detailsBtn = await tagTargetByText(page, 'article button', 'Details', 'btn-details');
+  await scrollToY(page, recorder, ringCardY, 720);
+  await smoothPause(recorder, 220);
+  const detailsBtn = await page.evaluate(() => {
+    const articles = Array.from(document.querySelectorAll('article'));
+    const card = articles.find((a) => (a.textContent || '').includes('Veridian Step-Cut Solitaire'));
+    if (!card) return null;
+    const btn = Array.from(card.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').trim().toLowerCase().includes('details'),
+    );
+    if (!btn) return null;
+    btn.setAttribute('data-cam', 'btn-ring-details');
+    return '[data-cam="btn-ring-details"]';
+  });
+  if (!detailsBtn) {
+    throw new Error('Could not find Details button inside Veridian Step-Cut Solitaire card');
+  }
   await zoomIn(page, recorder, detailsBtn, IS_LONG ? 1.55 : 1.42, 480, 0.56);
+  await recorder.saveStill('web-02b-ring-card-target');
   await clickWithRipple(page, recorder, detailsBtn);
   await page.waitForSelector('[data-testid="carat-tier-2"]');
   await smoothPause(recorder, 380);
